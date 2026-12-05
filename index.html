@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F97316">
+<title>Birthday Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<section id="scrLogin" class="center" hidden>
+  <div class="card login"><div class="logo">🎂</div><h1>Birthday Assistant</h1><p class="sub">Ucapan ulang tahun otomatis via WhatsApp</p>
+  <div id="gbtn" class="gbtn"></div><p id="loginMsg" class="err"></p></div>
+</section>
+<section id="scrDenied" class="center" hidden>
+  <div class="card login"><div class="logo">🔒</div><h1>Akses tidak diizinkan</h1><p class="sub">Akun Google Anda tidak terdaftar sebagai admin aplikasi ini.</p>
+  <p class="sub" id="deniedEmail"></p><button class="btn ghost" id="btnGanti" type="button">Ganti Akun Google</button></div>
+</section>
+
+<div id="app" hidden>
+  <header class="bar"><h1 id="barTitle">Birthday Assistant</h1><div class="barbtn"><span id="syncDot" class="dot" title="Sinkron"></span><button id="btnRefresh" class="ibtn" type="button" aria-label="Segarkan">⟳</button></div></header>
+  <main>
+    <section id="v-home" class="view"></section>
+    <section id="v-kontak" class="view" hidden></section>
+    <section id="v-laporan" class="view" hidden></section>
+    <section id="v-set" class="view" hidden></section>
+  </main>
+  <button id="fab" class="fab" type="button" aria-label="Tambah kontak" hidden>+</button>
+  <nav class="tabs" id="tabs">
+    <button data-t="home" class="on" type="button"><i>🏠</i>Beranda</button>
+    <button data-t="kontak" type="button"><i>👥</i>Kontak</button>
+    <button data-t="laporan" type="button"><i>📊</i>Laporan</button>
+    <button data-t="set" type="button"><i>⚙️</i>Pengaturan</button>
+  </nav>
+</div>
+<div id="ov"></div><div id="toast" class="toast" hidden></div>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<script src="js/config.js"></script>
+<script src="js/app.js" defer></script>
+</body>
+</html>
