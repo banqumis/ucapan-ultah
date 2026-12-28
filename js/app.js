@@ -49,8 +49,22 @@ function parseTgl(v) {
   return '';
 }
 function dariNip(nip) { nip = String(nip || '').replace(/\D/g, ''); if (nip.length < 8) return ''; const y = +nip.slice(0, 4); if (y < 1940 || y > todayJkt().y - 15) return ''; return tglNyata(y, +nip.slice(4, 6), +nip.slice(6, 8)); }
+const AGAMA = ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu'];
+function agamaBaku(v) {
+  const s = String(v == null ? '' : v).trim().toLowerCase();
+  if (!s) return '';
+  if (/^(islam|muslim|muslimah|moslem)$/.test(s)) return 'Islam';
+  if (/kat(h)?olik/.test(s)) return 'Katolik';
+  if (/^(kristen|protestan|kristen protestan)$/.test(s)) return 'Kristen';
+  if (s === 'hindu') return 'Hindu';
+  if (/^bud(d)?ha$/.test(s)) return 'Buddha';
+  if (/^k(h)?ong ?(h)?u ?cu$/.test(s)) return 'Konghucu';
+  return '';
+}
+const opsiAgama = a => '<option value="">(kosong)</option>' + AGAMA.map(x => `<option${a === x ? ' selected' : ''}>${x}</option>`).join('');
 function validasi(r) {
-  const o = { nama: String(r.nama || '').trim(), kat: /^lain/i.test(String(r.kat || '')) ? 'Lainnya' : 'Teman Kantor', wa: hp62(r.wa), nip: '', tgl: '', err: [], warn: [] };
+  const o = { nama: String(r.nama || '').trim(), kat: /^lain/i.test(String(r.kat || '')) ? 'Lainnya' : 'Teman Kantor', wa: hp62(r.wa), nip: '', tgl: '', agama: agamaBaku(r.agama), err: [], warn: [] };
+  if (String(r.agama || '').trim() && !o.agama) o.warn.push('Agama tidak dikenal, dikosongkan');
   if (!o.nama) o.err.push('Nama kosong'); if (!hpOk(o.wa)) o.err.push('No WA tidak valid');
   const tin = parseTgl(r.tgl);
   if (o.kat === 'Teman Kantor' && String(r.nip || '').replace(/\D/g, '')) {
@@ -103,7 +117,7 @@ function tick() {
 /* ---------- KONTAK ---------- */
 function renderKontak() {
   $('#v-kontak').innerHTML = `<div class="row" style="grid-template-columns:1fr auto"><div><b id="kCount"></b></div><button class="btn sm ghost" data-a="pilih" type="button">${F.sel ? 'Selesai' : 'Pilih'}</button></div>
-  <input id="kQ" type="search" placeholder="Cari nama atau nomor WA" value="${esc(F.q)}" autocomplete="off">
+  <input id="kQ" name="cari-kontak" type="search" placeholder="Cari nama atau nomor WA" value="${esc(F.q)}" autocomplete="off">
   <div class="chips">${[['', 'Semua'], ['Teman Kantor', 'Teman Kantor'], ['Lainnya', 'Lainnya']].map(c => `<button type="button" data-a="fKat" data-v="${c[0]}" class="${F.kat === c[0] ? 'on' : ''}">${c[1]}</button>`).join('')}${[['', 'Semua status'], ['aktif', 'Aktif'], ['non', 'Nonaktif']].map(c => `<button type="button" data-a="fSt" data-v="${c[0]}" class="${F.st === c[0] ? 'on' : ''}">${c[1]}</button>`).join('')}</div>
   ${F.sel ? '<div class="acts" id="bulk"></div>' : ''}<div class="list" id="kList"></div>`;
   renderKList();
@@ -112,14 +126,15 @@ function kontakTersaring() { const q = F.q.toLowerCase(); return S.kontak.filter
 function renderKList() {
   const l = kontakTersaring(); $('#kCount') && ($('#kCount').textContent = S.kontak.length + ' kontak' + (l.length !== S.kontak.length ? ' • ' + l.length + ' tampil' : ''));
   const n = Object.keys(F.ids).length, bk = $('#bulk'); if (bk) bk.innerHTML = `<span style="flex:1;align-self:center;font-weight:600">${n} dipilih</span><button class="btn sm ghost" data-a="bulk" data-v="nonaktif" type="button" ${n ? '' : 'disabled'}>Nonaktifkan</button><button class="btn sm bad" data-a="bulk" data-v="hapus" type="button" ${n ? '' : 'disabled'}>Hapus</button>`;
-  $('#kList').innerHTML = l.length ? l.map(k => `<div class="row" ${F.sel ? `data-a="cek" data-id="${k.id}" style="cursor:pointer"` : ''}>${F.sel ? `<input type="checkbox" style="width:22px;min-height:22px" ${F.ids[k.id] ? 'checked' : ''} tabindex="-1">` : avatar(k.nama)}<div><div class="n">${esc(k.nama)} ${k.aktif ? '' : '<span class="pill mut">Nonaktif</span>'}</div><div class="m">${tampilWa(k.wa)} • ${fmtLahir(k.tgl)} • <span class="chip">${esc(k.kat)}</span></div></div>${F.sel ? '' : `<button class="ibtn" data-a="menu" data-id="${k.id}" type="button" aria-label="Menu">⋮</button>`}</div>`).join('') : `<div class="empty">${S.kontak.length ? 'Tidak ada kontak yang cocok.' : 'Belum ada kontak'}${S.kontak.length ? '' : '<p><button class="btn" data-a="tambah" type="button">Tambah Kontak</button></p>'}</div>`;
+  $('#kList').innerHTML = l.length ? l.map(k => `<div class="row" ${F.sel ? `data-a="cek" data-id="${k.id}" style="cursor:pointer"` : ''}>${F.sel ? `<input type="checkbox" style="width:22px;min-height:22px" ${F.ids[k.id] ? 'checked' : ''} tabindex="-1">` : avatar(k.nama)}<div><div class="n">${esc(k.nama)} ${k.aktif ? '' : '<span class="pill mut">Nonaktif</span>'}</div><div class="m">${tampilWa(k.wa)} • ${fmtLahir(k.tgl)} • <span class="chip">${esc(k.kat)}</span> <span class="chip">${esc(k.agama || 'Agama kosong')}</span></div></div>${F.sel ? '' : `<button class="ibtn" data-a="menu" data-id="${k.id}" type="button" aria-label="Menu">⋮</button>`}</div>`).join('') : `<div class="empty">${S.kontak.length ? 'Tidak ada kontak yang cocok.' : 'Belum ada kontak'}${S.kontak.length ? '' : '<p><button class="btn" data-a="tambah" type="button">Tambah Kontak</button></p>'}</div>`;
 }
 
 function formKontak(k) {
-  const e = !!k; k = k || { nama: '', kat: 'Teman Kantor', wa: '', nip: '', tgl: '' };
+  const e = !!k; k = k || { nama: '', kat: 'Teman Kantor', wa: '', nip: '', tgl: '', agama: '' };
   const s = bukaSheet(`<h3>${e ? 'Ubah Kontak' : 'Tambah Kontak'}</h3>
   <label>Nama<input id="fN" value="${esc(k.nama)}" autocomplete="off"></label>
   <label>Kategori<select id="fK"><option${k.kat === 'Teman Kantor' ? ' selected' : ''}>Teman Kantor</option><option${k.kat === 'Lainnya' ? ' selected' : ''}>Lainnya</option></select></label>
+  <label>Agama<select id="fA">${opsiAgama(k.agama || '')}</select><small>Islam memakai Template 2, lainnya Template 1</small></label>
   <label>No WhatsApp<input id="fW" inputmode="tel" value="${esc(k.wa ? '0' + k.wa.slice(2) : '')}" placeholder="08xx atau 628xx"><small>Otomatis diubah ke format 62xxx</small></label>
   <label id="fNipW">NIP (opsional)<input id="fNip" inputmode="numeric" value="${esc(k.nip)}" placeholder="198503171234567890"><small>4 digit tahun, 2 bulan, 2 tanggal</small></label>
   <div id="fPrev" class="note ok" hidden></div>
@@ -131,10 +146,10 @@ function formKontak(k) {
   };
   $('#fK', s).onchange = prev; $('#fNip', s).oninput = prev; $('#fT', s).oninput = function () { this.dataset.manual = '1'; }; prev();
   $('#fSave', s).onclick = () => {
-    const d = { nama: $('#fN', s).value, kat: kat(), wa: $('#fW', s).value, nip: $('#fNip', s).value, tgl: $('#fT', s).value }, v = validasi(d), er = $('#fErr', s);
+    const d = { nama: $('#fN', s).value, kat: kat(), wa: $('#fW', s).value, nip: $('#fNip', s).value, tgl: $('#fT', s).value, agama: $('#fA', s).value }, v = validasi(d), er = $('#fErr', s);
     const dup = S.kontak.filter(x => x.wa === v.wa && (!e || x.id !== k.id))[0]; if (dup) v.err.push('No WA sudah terdaftar atas nama ' + dup.nama);
     if (v.err.length) { er.hidden = false; er.textContent = v.err.join(' • '); return; }
-    tutupSheet(); const o = { id: e ? k.id : 'tmp' + Date.now(), nama: v.nama, kat: v.kat, wa: v.wa, nip: v.nip, tgl: v.tgl, aktif: e ? k.aktif : true, dibuat: e ? k.dibuat : '' }, lama = e ? Object.assign({}, k) : null;
+    tutupSheet(); const o = { id: e ? k.id : 'tmp' + Date.now(), nama: v.nama, kat: v.kat, wa: v.wa, nip: v.nip, tgl: v.tgl, agama: v.agama, aktif: e ? k.aktif : true, dibuat: e ? k.dibuat : '' }, lama = e ? Object.assign({}, k) : null;
     opt(() => gabungKontak([o]), () => { if (e) gabungKontak([lama]); else S.kontak = S.kontak.filter(x => x.id !== o.id); },
       () => api(e ? 'kontak.ubah' : 'kontak.simpan', Object.assign({}, d, e ? { id: k.id, aktif: k.aktif } : {})), e ? 'Kontak diperbarui' : 'Kontak ditambahkan').then(r => {
         if (r.success && !e) { S.kontak = S.kontak.filter(x => x.id !== o.id); gabungKontak([r.kontak]); simpanCache(); renderSemua(); }
@@ -144,8 +159,8 @@ function formKontak(k) {
 
 /* ---------- INPUT MASSAL ---------- */
 const IM = { step: 'pilih', rows: [], grid: [], dup: 'lewati', sheets: [], wb: null, f: '', hasil: null, prog: '' };
-const KOLOM = [['nama', 'Nama'], ['kat', 'Kategori'], ['wa', 'No WA'], ['nip', 'NIP'], ['tgl', 'Tgl Lahir']];
-function gridKosong(n) { return Array.from({ length: n }, () => ({ nama: '', kat: '', wa: '', nip: '', tgl: '' })); }
+const KOLOM = [['nama', 'Nama'], ['kat', 'Kategori'], ['wa', 'No WA'], ['nip', 'NIP'], ['tgl', 'Tgl Lahir'], ['agama', 'Agama']];
+function gridKosong(n) { return Array.from({ length: n }, () => ({ nama: '', kat: '', wa: '', nip: '', tgl: '', agama: '' })); }
 function bukaImport() { IM.step = 'pilih'; IM.rows = []; IM.grid = gridKosong(5); IM.hasil = null; IM.f = ''; IM.dup = 'lewati'; renderImport(true); }
 function renderImport(baru) {
   let h = '';
@@ -157,7 +172,7 @@ function renderImport(baru) {
     hitungImport(); const c = hitungRingkas();
     h = `<h3>Pratinjau & Validasi</h3><div class="chips"><button type="button" data-a="imF" data-v="" class="${IM.f === '' ? 'on' : ''}">Semua ${IM.rows.length}</button><button type="button" data-a="imF" data-v="v" class="${IM.f === 'v' ? 'on' : ''}">Valid ${c.v}</button><button type="button" data-a="imF" data-v="w" class="${IM.f === 'w' ? 'on' : ''}">Peringatan ${c.w}</button><button type="button" data-a="imF" data-v="e" class="${IM.f === 'e' ? 'on' : ''}">Error ${c.e}</button><button type="button" data-a="imF" data-v="d" class="${IM.f === 'd' ? 'on' : ''}">Duplikat ${c.d}</button></div>
     <div class="seg">${[['lewati', 'Lewati'], ['timpa', 'Timpa'], ['tambah', 'Tetap Tambahkan']].map(x => `<button type="button" data-a="imDup" data-v="${x[0]}" class="${IM.dup === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div>
-    <div class="tbl"><table><thead><tr><th>#</th><th>Nama</th><th>Kategori</th><th>No WA</th><th>NIP</th><th>Tgl Lahir</th><th>Catatan</th><th></th></tr></thead><tbody id="imBody">${imBody()}</tbody></table></div>
+    <div class="tbl"><table><thead><tr><th>#</th><th>Nama</th><th>Kategori</th><th>No WA</th><th>NIP</th><th>Tgl Lahir</th><th>Agama</th><th>Catatan</th><th></th></tr></thead><tbody id="imBody">${imBody()}</tbody></table></div>
     <div class="acts"><button class="btn ghost" data-a="imKembali" type="button">Kembali</button><button class="btn" id="imSimpan" data-a="imSimpan" type="button" ${c.v + c.w ? '' : 'disabled'}>Simpan yang Valid (${c.v + c.w})</button></div><p class="sub" id="imProg">${esc(IM.prog)}</p>`;
   } else {
     const r = IM.hasil; h = `<div style="text-align:center;display:grid;gap:10px"><div class="logo">✅</div><h3>Impor selesai</h3><p>${r.tambah + r.timpa} berhasil${r.timpa ? ' (' + r.timpa + ' ditimpa)' : ''}, ${r.lewat} dilewati, ${r.err.length} ditolak.</p></div>
@@ -174,16 +189,16 @@ function hitungImport() {
 function kelas(r) { return r.v.err.length ? 'e' : r.v.warn.length || r.dup ? 'w' : 'v'; }
 function hitungRingkas() { const c = { v: 0, w: 0, e: 0, d: 0 }; IM.rows.forEach(r => { const k = kelas(r); if (k === 'e') c.e++; else if (k === 'w') c.w++; else c.v++; if (r.dup) c.d++; }); return c; }
 function imBody() {
-  return IM.rows.map((r, i) => ({ r, i })).filter(x => !IM.f || (IM.f === 'd' ? x.r.dup : kelas(x.r) === IM.f)).slice(0, 600).map(({ r, i }) => `<tr class="${kelas(r)}"><td>${i + 1}</td><td><input data-r="${i}" data-c="nama" value="${esc(r.nama)}"></td><td><select data-r="${i}" data-c="kat"><option${r.v.kat === 'Teman Kantor' ? ' selected' : ''}>Teman Kantor</option><option${r.v.kat === 'Lainnya' ? ' selected' : ''}>Lainnya</option></select></td><td><input data-r="${i}" data-c="wa" value="${esc(r.wa)}"></td><td><input data-r="${i}" data-c="nip" value="${esc(r.nip)}"></td><td><input data-r="${i}" data-c="tgl" value="${esc(r.v.tgl || r.tgl)}"></td><td style="white-space:normal;min-width:160px;font-size:12px">${r.v.err.map(x => '❌ ' + esc(x)).concat(r.v.warn.map(x => '⚠️ ' + esc(x))).concat(r.dup ? ['🔁 Duplikat ' + (r.dup === 'lama' ? 'data lama' : 'dalam daftar')] : []).join('<br>')}</td><td><button class="ibtn" data-a="imHapus" data-i="${i}" type="button" aria-label="Hapus baris">🗑</button></td></tr>`).join('');
+  return IM.rows.map((r, i) => ({ r, i })).filter(x => !IM.f || (IM.f === 'd' ? x.r.dup : kelas(x.r) === IM.f)).slice(0, 600).map(({ r, i }) => `<tr class="${kelas(r)}"><td>${i + 1}</td><td><input data-r="${i}" data-c="nama" value="${esc(r.nama)}"></td><td><select data-r="${i}" data-c="kat"><option${r.v.kat === 'Teman Kantor' ? ' selected' : ''}>Teman Kantor</option><option${r.v.kat === 'Lainnya' ? ' selected' : ''}>Lainnya</option></select></td><td><input data-r="${i}" data-c="wa" value="${esc(r.wa)}"></td><td><input data-r="${i}" data-c="nip" value="${esc(r.nip)}"></td><td><input data-r="${i}" data-c="tgl" value="${esc(r.v.tgl || r.tgl)}"></td><td><select data-r="${i}" data-c="agama">${opsiAgama(r.v.agama)}</select></td><td style="white-space:normal;min-width:160px;font-size:12px">${r.v.err.map(x => '❌ ' + esc(x)).concat(r.v.warn.map(x => '⚠️ ' + esc(x))).concat(r.dup ? ['🔁 Duplikat ' + (r.dup === 'lama' ? 'data lama' : 'dalam daftar')] : []).join('<br>')}</td><td><button class="ibtn" data-a="imHapus" data-i="${i}" type="button" aria-label="Hapus baris">🗑</button></td></tr>`).join('');
 }
 function segarImport() { const c = hitungRingkas(); $('#imBody').innerHTML = imBody(); const b = $('#imSimpan'); b.textContent = `Simpan yang Valid (${c.v + c.w})`; b.disabled = !(c.v + c.w); $$('.chips button').forEach((x, n) => { x.textContent = ['Semua ' + IM.rows.length, 'Valid ' + c.v, 'Peringatan ' + c.w, 'Error ' + c.e, 'Duplikat ' + c.d][n]; }); }
-function pakaiBaris(arr) { IM.rows = arr.filter(r => Object.values(r).some(v => String(v || '').trim() !== '')).map((r, i) => Object.assign({ nama: '', kat: '', wa: '', nip: '', tgl: '' }, r, { i })); if (!IM.rows.length) { toast('Tidak ada baris data.'); return false; } IM.f = ''; IM.step = 'pratinjau'; renderImport(); return true; }
+function pakaiBaris(arr) { IM.rows = arr.filter(r => Object.values(r).some(v => String(v || '').trim() !== '')).map((r, i) => Object.assign({ nama: '', kat: '', wa: '', nip: '', tgl: '', agama: '' }, r, { i })); if (!IM.rows.length) { toast('Tidak ada baris data.'); return false; } IM.f = ''; IM.step = 'pratinjau'; renderImport(); return true; }
 function bacaFile() {
   const f = this.files[0]; if (!f) return; if (!window.XLSX) { toast('Pustaka Excel belum termuat. Periksa koneksi internet.'); return; }
   const rd = new FileReader(); rd.onload = e => { try { IM.wb = XLSX.read(e.target.result, { type: 'array', cellDates: true }); IM.sheets = IM.wb.SheetNames; if (IM.sheets.length > 1) { renderImport(); $('#imSheet').value = IM.sheets[0]; toast('Pilih sheet, lalu pilih file lagi bila perlu'); ambilSheet(IM.sheets[0], true); } else ambilSheet(IM.sheets[0]); } catch (er) { toast('File tidak dapat dibaca.'); } }; rd.readAsArrayBuffer(f);
 }
 function ambilSheet(nama, tunda) {
-  if (tunda) return; const js = XLSX.utils.sheet_to_json(IM.wb.Sheets[nama], { defval: '', raw: true }), pet = { nama: ['nama'], kat: ['kategori'], wa: ['no wa', 'wa', 'no hp', 'hp', 'whatsapp', 'no whatsapp', 'telepon'], nip: ['nip'], tgl: ['tgl lahir', 'tanggal lahir', 'lahir'] };
+  if (tunda) return; const js = XLSX.utils.sheet_to_json(IM.wb.Sheets[nama], { defval: '', raw: true }), pet = { nama: ['nama'], kat: ['kategori'], wa: ['no wa', 'wa', 'no hp', 'hp', 'whatsapp', 'no whatsapp', 'telepon'], nip: ['nip'], tgl: ['tgl lahir', 'tanggal lahir', 'lahir'], agama: ['agama'] };
   const arr = js.map(r => { const o = {}, kk = {}; Object.keys(r).forEach(k => { kk[String(k).trim().toLowerCase()] = r[k]; }); Object.keys(pet).forEach(f => { for (const n of pet[f]) if (kk[n] !== undefined) { o[f] = kk[n]; break; } }); if (o.tgl instanceof Date) o.tgl = parseTgl(o.tgl); return o; });
   pakaiBaris(arr);
 }
@@ -192,7 +207,7 @@ async function simpanImport() {
   const hasil = { tambah: 0, timpa: 0, lewat: 0, err }; const ch = 100;
   for (let i = 0; i < sah.length; i += ch) {
     IM.prog = 'Memproses ' + Math.min(i + ch, sah.length) + ' dari ' + sah.length + ' baris…'; const p = $('#imProg'); if (p) p.textContent = IM.prog;
-    const r = await api('import.simpan', { dup: IM.dup, rows: sah.slice(i, i + ch).map(x => ({ i: x.i, nama: x.nama, kat: x.v.kat, wa: x.wa, nip: x.nip, tgl: x.tgl })) });
+    const r = await api('import.simpan', { dup: IM.dup, rows: sah.slice(i, i + ch).map(x => ({ i: x.i, nama: x.nama, kat: x.v.kat, wa: x.wa, nip: x.nip, tgl: x.tgl, agama: x.agama })) });
     if (!r.success) { toast(r.message || 'Impor terhenti.'); IM.prog = 'Terhenti: ' + (r.message || '') + '. Data yang sudah masuk tetap tersimpan.'; if (hasil.tambah + hasil.timpa) { simpanCache(); renderSemua(); } renderImport(); return; }
     hasil.tambah += r.tambah; hasil.timpa += r.timpa; hasil.lewat += r.lewat; r.ditolak.forEach(d => hasil.err.push({ r: IM.rows.filter(x => x.i === d.i)[0] || {}, pesan: d.pesan })); gabungKontak(r.kontak);
   }
@@ -224,7 +239,7 @@ function lpBody() {
   } else if (LP.t === 'tabel') {
     const f = LP.ft, q = f.q.toLowerCase(), rows = S.kontak.map(k => ({ k, bln: +k.tgl.split('-')[1], st: statusTahunIni(k.id) })).filter(x => (!q || x.k.nama.toLowerCase().indexOf(q) > -1) && (!f.kat || x.k.kat === f.kat) && (!f.bln || x.bln === +f.bln) && (!f.st || x.st === f.st));
     el.innerHTML = `<input id="tQ" type="search" placeholder="Cari nama" value="${esc(f.q)}"><div class="g2"><select data-a="tF" data-f="kat"><option value="">Semua kategori</option><option${f.kat === 'Teman Kantor' ? ' selected' : ''}>Teman Kantor</option><option${f.kat === 'Lainnya' ? ' selected' : ''}>Lainnya</option></select><select data-a="tF" data-f="bln"><option value="">Semua bulan</option>${BLN.map((b, i) => `<option value="${i + 1}"${+f.bln === i + 1 ? ' selected' : ''}>${b}</option>`).join('')}</select><select data-a="tF" data-f="st"><option value="">Semua status kirim</option>${['Berhasil', 'Gagal', 'Belum'].map(s => `<option${f.st === s ? ' selected' : ''}>${s}</option>`).join('')}</select><button class="btn" data-a="unduhTabel" type="button">Unduh Excel (.xlsx)</button></div>
-    <div class="tbl"><table><thead><tr><th>Nama</th><th>Kategori</th><th>Tgl Lahir</th><th>Status Kirim ${y}</th></tr></thead><tbody>${rows.slice(0, 500).map(x => `<tr><td>${esc(x.k.nama)}</td><td>${esc(x.k.kat)}</td><td>${fmtLahir(x.k.tgl)}</td><td><span class="pill ${x.st === 'Berhasil' ? 'ok' : x.st === 'Gagal' ? 'bad' : 'mut'}">${x.st}</span></td></tr>`).join('') || '<tr><td colspan="4" class="empty">Tidak ada data</td></tr>'}</tbody></table></div><p class="sub">${rows.length} baris</p>`;
+    <div class="tbl"><table><thead><tr><th>Nama</th><th>Kategori</th><th>Agama</th><th>Tgl Lahir</th><th>Status Kirim ${y}</th></tr></thead><tbody>${rows.slice(0, 500).map(x => `<tr><td>${esc(x.k.nama)}</td><td>${esc(x.k.kat)}</td><td>${esc(x.k.agama || '-')}</td><td>${fmtLahir(x.k.tgl)}</td><td><span class="pill ${x.st === 'Berhasil' ? 'ok' : x.st === 'Gagal' ? 'bad' : 'mut'}">${x.st}</span></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Tidak ada data</td></tr>'}</tbody></table></div><p class="sub">${rows.length} baris</p>`;
     LP.rows = rows;
   } else {
     const f = LP.fl, rows = S.log.filter(l => (!f.st || l.st === f.st) && (!f.a || l.t.slice(0, 10) >= f.a) && (!f.b || l.t.slice(0, 10) <= f.b));
@@ -238,12 +253,13 @@ function lpBody() {
 function renderSet() {
   const s = S.set, st = S.status;
   $('#v-set').innerHTML = `<div class="card" style="display:grid;gap:12px"><b>Jadwal & Pengirim</b><div class="g2"><label>Jam kirim (WIB)<input id="sJam" type="time" value="${esc(s.JAM_KIRIM || '07:00')}"></label><label>Nama pengirim<input id="sNama" value="${esc(s.NAMA_PENGIRIM || '')}"></label></div><div class="sw"><div><b>Mode uji coba</b><br><small class="sub">Jika ON, pesan hanya dikirim ke nomor admin</small></div><input id="sUji" type="checkbox" ${s.MODE_UJI === 'ON' ? 'checked' : ''}></div></div>
-  <div class="card" style="display:grid;gap:12px"><b>Template Ucapan</b><textarea id="sTpl" spellcheck="false">${esc(s.TEMPLATE || '')}</textarea><small class="sub">[NAMA] diganti nama kontak, [PENGIRIM] diganti nama pengirim.</small></div>
-  <div class="card" style="display:grid;gap:12px"><b>WhatsApp Gateway (Fonnte)</b><label>Token Fonnte<input id="sTok" type="password" autocomplete="off" placeholder="${st.tokenAda ? esc(st.tokenMask) + ' (kosongkan bila tidak diubah)' : 'Tempel token Fonnte'}"><small>Disimpan di Script Properties server, tidak pernah ditampilkan utuh.</small></label><label>Nomor WA admin (untuk uji coba)<input id="sAdm" inputmode="tel" value="${esc(st.adminWa ? '0' + st.adminWa.slice(2) : '')}" placeholder="08xx"></label></div>
+  <div class="card" style="display:grid;gap:12px"><b>Template 1 · selain Islam atau agama kosong</b><textarea id="sTpl" spellcheck="false">${esc(s.TEMPLATE || '')}</textarea><small class="sub">[NAMA] diganti nama kontak, [PENGIRIM] diganti nama pengirim.</small></div>
+  <div class="card" style="display:grid;gap:12px"><b>Template 2 · agama Islam</b><textarea id="sTpl2" spellcheck="false">${esc(s.TEMPLATE_ISLAM || '')}</textarea><small class="sub">Dikirim otomatis ke kontak yang agamanya Islam.</small></div>
+  <div class="card" style="display:grid;gap:12px"><b>WhatsApp Gateway (Fonnte)</b><label>Token Fonnte<input id="sTok" type="text" style="-webkit-text-security:disc" autocomplete="off" spellcheck="false" placeholder="${st.tokenAda ? esc(st.tokenMask) + ' (kosongkan bila tidak diubah)' : 'Tempel token Fonnte'}"><small>Disimpan di Script Properties server, tidak pernah ditampilkan utuh.</small></label><label>Nomor WA admin (untuk uji coba)<input id="sAdm" inputmode="tel" value="${esc(st.adminWa ? '0' + st.adminWa.slice(2) : '')}" placeholder="08xx"></label></div>
   <div class="acts"><button class="btn ghost" data-a="pratinjau" type="button">Pratinjau Ucapan</button><button class="btn ghost" data-a="ujiKirim" type="button">Kirim Uji Coba</button><button class="btn" data-a="simpanSet" type="button">Simpan Pengaturan</button></div>
   <div class="card"><p class="sub" style="margin:0 0 8px">Masuk sebagai ${esc(st.adminEmail || '')}</p><button class="btn ghost sm" data-a="keluar" type="button">Keluar</button></div>`;
 }
-const pesanContoh = nama => (S.set.TEMPLATE || '').replace(/\[NAMA\]/g, nama).replace(/\[PENGIRIM\]/g, S.set.NAMA_PENGIRIM || '');
+const pesanContoh = (nama, kunci) => (S.set[kunci] || '').replace(/\[NAMA\]/g, nama).replace(/\[PENGIRIM\]/g, S.set.NAMA_PENGIRIM || '');
 
 /* ---------- aksi (delegasi klik) ---------- */
 const ACT = {
@@ -260,21 +276,21 @@ const ACT = {
   hapus: async b => { const k = S.kontak.filter(x => x.id === b.dataset.id)[0]; tutupSheet(); if (!await konfirmasi('Hapus ' + k.nama + '?', 'Hapus')) return; const snap = S.kontak.slice(); opt(() => { S.kontak = S.kontak.filter(x => x.id !== k.id); }, () => { S.kontak = snap; }, () => api('kontak.massal', { ids: [k.id], op: 'hapus' }), 'Kontak dihapus'); },
   bulk: async b => { const ids = Object.keys(F.ids), op = b.dataset.v; if (!ids.length) return; if (!await konfirmasi((op === 'hapus' ? 'Hapus ' : 'Nonaktifkan ') + ids.length + ' kontak?', op === 'hapus' ? 'Hapus' : 'Nonaktifkan')) return; const snap = JSON.stringify(S.kontak); F.ids = {}; F.sel = false; opt(() => { S.kontak = op === 'hapus' ? S.kontak.filter(x => ids.indexOf(x.id) < 0) : S.kontak.map(x => ids.indexOf(x.id) > -1 ? Object.assign({}, x, { aktif: false }) : x); }, () => { S.kontak = JSON.parse(snap); }, () => api('kontak.massal', { ids, op }), ids.length + ' kontak diproses'); },
   ulang: async b => { b.disabled = true; toast('Mengirim ulang…'); const r = await api('log.kirimUlang', { id: b.dataset.id }); if (r.baris) { S.log.unshift(r.baris); simpanCache(); renderSemua(); } toast(r.message || (r.success ? 'Terkirim' : 'Gagal')); },
-  tplXlsx: () => unduhXlsx('template-kontak.xlsx', 'Kontak', [{ Nama: 'Budi Santoso', Kategori: 'Teman Kantor', 'No WA': '081234567890', NIP: '198503171234567890', 'Tgl Lahir': '' }, { Nama: 'Siti Aminah', Kategori: 'Lainnya', 'No WA': '081298765432', NIP: '', 'Tgl Lahir': '1990-07-21' }]),
+  tplXlsx: () => unduhXlsx('template-kontak.xlsx', 'Kontak', [{ Nama: 'Budi Santoso', Kategori: 'Teman Kantor', 'No WA': '081234567890', NIP: '198503171234567890', 'Tgl Lahir': '', Agama: 'Islam' }, { Nama: 'Siti Aminah', Kategori: 'Lainnya', 'No WA': '081298765432', NIP: '', 'Tgl Lahir': '1990-07-21', Agama: 'Kristen' }]),
   imTambah: () => { IM.grid = IM.grid.concat(gridKosong(10)); $('#imGrid tbody').innerHTML = gridHtml(); },
   imLanjut: () => pakaiBaris(IM.grid.map(r => Object.assign({}, r))),
   imF: b => { IM.f = b.dataset.v; renderImport(); }, imDup: b => { IM.dup = b.dataset.v; renderImport(); },
   imKembali: () => { IM.step = 'pilih'; renderImport(); }, imHapus: b => { IM.rows.splice(+b.dataset.i, 1); segarImport(); },
   imSimpan: () => simpanImport(),
-  imErrXlsx: () => unduhXlsx('baris-error-import.xlsx', 'Error', IM.hasil.err.map(x => ({ Nama: x.r.nama, Kategori: x.r.kat, 'No WA': x.r.wa, NIP: x.r.nip, 'Tgl Lahir': x.r.tgl, Error: x.pesan }))),
+  imErrXlsx: () => unduhXlsx('baris-error-import.xlsx', 'Error', IM.hasil.err.map(x => ({ Nama: x.r.nama, Kategori: x.r.kat, 'No WA': x.r.wa, NIP: x.r.nip, 'Tgl Lahir': x.r.tgl, Agama: x.r.agama, Error: x.pesan }))),
   imSelesai: () => { tutupSheet(); show('kontak'); },
   lpT: b => { LP.t = b.dataset.v; renderLaporan(); }, lpR: b => { LP.rasio = b.dataset.v; lpBody(); },
-  unduhTabel: () => unduhXlsx('laporan-kontak.xlsx', 'Kontak', (LP.rows || []).map(x => ({ Nama: x.k.nama, Kategori: x.k.kat, 'Tgl Lahir': x.k.tgl, 'No WA': x.k.wa, 'Status Aktif': x.k.aktif ? 'Ya' : 'Tidak', ['Status Kirim ' + todayJkt().y]: x.st }))),
+  unduhTabel: () => unduhXlsx('laporan-kontak.xlsx', 'Kontak', (LP.rows || []).map(x => ({ Nama: x.k.nama, Kategori: x.k.kat, 'Tgl Lahir': x.k.tgl, 'No WA': x.k.wa, NIP: x.k.nip, Agama: x.k.agama || '', 'Status Aktif': x.k.aktif ? 'Ya' : 'Tidak', ['Status Kirim ' + todayJkt().y]: x.st }))),
   unduhLog: () => unduhXlsx('log-pengiriman.xlsx', 'Log', (LP.logRows || []).map(l => ({ Timestamp: l.t, Nama: l.nama, 'No WA': l.wa, Tahun: l.th, Status: l.st, 'Respons API': l.rs }))),
-  pratinjau: () => { const s = bukaSheet(`<h3>Pratinjau Ucapan</h3><div class="msg">${esc(pesanContoh('Budi'))}</div><div class="acts"><button class="btn ghost" data-a="tutupOv2" type="button">Tutup</button><button class="btn" data-a="ujiKirim" type="button">Kirim Tes ke WhatsApp</button></div>`); },
+  pratinjau: () => { const s = bukaSheet(`<h3>Pratinjau Ucapan</h3><b>Template 1 · selain Islam / kosong</b><div class="msg">${esc(pesanContoh('Budi', 'TEMPLATE'))}</div><b>Template 2 · Islam</b><div class="msg">${esc(pesanContoh('Ahmad', 'TEMPLATE_ISLAM'))}</div><div class="acts"><button class="btn ghost" data-a="tutupOv2" type="button">Tutup</button><button class="btn" data-a="ujiKirim" type="button">Kirim Tes ke WhatsApp</button></div>`); },
   ujiKirim: async b => { b.disabled = true; toast('Mengirim uji coba…'); const r = await api('uji.kirim'); b.disabled = false; toast(r.message || 'Selesai'); },
   simpanSet: async b => {
-    const d = { JAM_KIRIM: $('#sJam').value, NAMA_PENGIRIM: $('#sNama').value, MODE_UJI: $('#sUji').checked ? 'ON' : 'OFF', TEMPLATE: $('#sTpl').value }, rah = {}, tok = $('#sTok').value.trim(), adm = $('#sAdm').value.trim();
+    const d = { JAM_KIRIM: $('#sJam').value, NAMA_PENGIRIM: $('#sNama').value, MODE_UJI: $('#sUji').checked ? 'ON' : 'OFF', TEMPLATE: $('#sTpl').value, TEMPLATE_ISLAM: $('#sTpl2').value }, rah = {}, tok = $('#sTok').value.trim(), adm = $('#sAdm').value.trim();
     if (tok) rah.FONNTE_TOKEN = tok; if (adm && hp62(adm) !== S.status.adminWa) rah.ADMIN_WA = adm;
     b.disabled = true; const r = await api('pengaturan.simpan', d); if (!r.success) { b.disabled = false; toast(r.message); return; } S.set = r.set;
     if (Object.keys(rah).length) { const r2 = await api('rahasia.simpan', rah); if (!r2.success) { b.disabled = false; toast(r2.message); return; } S.status = Object.assign({}, S.status, r2.status); }
